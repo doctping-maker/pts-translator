@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PTS Medical Translator — ทดสอบแปลภาษา</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Noto Sans Thai', sans-serif;
+      background: linear-gradient(135deg, #e8f5e9 0%, #e0f2f1 50%, #e3f2fd 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #006B5E, #00897B);
+      color: white;
+      padding: 24px 32px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 20px rgba(0,107,94,0.3);
+    }
+    .header h1 { font-size: 24px; font-weight: 700; }
+    .header p { font-size: 14px; opacity: 0.85; margin-top: 4px; }
+
+    /* Cards */
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    .card h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #006B5E;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* API Key Section */
+    .api-key-section {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .input-group { flex: 1; min-width: 250px; }
+    .input-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #555;
+      margin-bottom: 6px;
+    }
+    .input-group input, .input-group select, .input-group textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: 'Noto Sans Thai', sans-serif;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+    .input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+      border-color: #006B5E;
+    }
+    .input-group textarea {
+      resize: vertical;
+      min-height: 120px;
+      line-height: 1.6;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Noto Sans Thai', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #006B5E, #00897B);
+      color: white;
+      box-shadow: 0 2px 8px rgba(0,107,94,0.3);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,107,94,0.4); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-secondary {
+      background: #f5f5f5;
+      color: #333;
+    }
+    .btn-secondary:hover { background: #e8e8e8; }
+
+    /* Provider selector */
+    .provider-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .provider-tab {
+      padding: 8px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      background: white;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+      font-family: 'Noto Sans Thai', sans-serif;
+    }
+    .provider-tab.active {
+      border-color: #006B5E;
+      background: #e8f5e9;
+      color: #006B5E;
+    }
+    .provider-tab .badge {
+      font-size: 10px;
+      background: #4CAF50;
+      color: white;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+
+    /* Language grid */
+    .lang-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .lang-option {
+      padding: 8px 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .lang-option.active {
+      border-color: #006B5E;
+      background: #e8f5e9;
+      color: #006B5E;
+      font-weight: 600;
+    }
+    .lang-option:hover { border-color: #80CBC4; }
+
+    /* Result */
+    .result-box {
+      background: #f8fffe;
+      border: 2px solid #e0f2f1;
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 120px;
+      font-size: 15px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      color: #333;
+    }
+    .result-box.empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #aaa;
+      font-style: italic;
+    }
+
+    /* Status */
+    .status-bar {
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-top: 12px;
+      display: none;
+    }
+    .status-bar.info { display: block; background: #e3f2fd; color: #1565C0; }
+    .status-bar.success { display: block; background: #e8f5e9; color: #2E7D32; }
+    .status-bar.error { display: block; background: #fce4ec; color: #c62828; }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Guide steps */
+    .guide-step {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .guide-step:last-child { border-bottom: none; }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      background: #006B5E;
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .step-text { font-size: 14px; line-height: 1.6; color: #444; }
+    .step-text a { color: #006B5E; font-weight: 600; }
+
+    /* Sample texts */
+    .sample-list { display: flex; flex-direction: column; gap: 6px; }
+    .sample-btn {
+      padding: 10px 14px;
+      background: #f8f9fa;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      text-align: left;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: 'Noto Sans Thai', sans-serif;
+      transition: all 0.2s;
+      line-height: 1.5;
+    }
+    .sample-btn:hover { background: #e8f5e9; border-color: #80CBC4; }
+
+    .row { display: flex; gap: 16px; }
+    .row > .card { flex: 1; }
+
+    @media (max-width: 768px) {
+      .row { flex-direction: column; }
+      .api-key-section { flex-direction: column; }
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #f0f0f0; }
+    .result-wrapper { position: relative; }
+
+    .timer { font-size: 12px; color: #888; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <h1>PTS Medical Translator — ทดสอบแปลภาษา</h1>
+      <p>Phyathai Sriracha Hospital &bull; ทดสอบการแปลเอกสารทางการแพทย์</p>
+    </div>
+
+    <!-- Step 1: API Key -->
+    <div class="card">
+      <h2>&#x1F511; ขั้นตอนที่ 1 — ตั้งค่า API Key</h2>
+
+      <div class="provider-tabs">
+        <button class="provider-tab active" onclick="selectProvider('gemini')">
+          Gemini <span class="badge">ฟรี</span>
+        </button>
+        <button class="provider-tab" onclick="selectProvider('openai')">OpenAI</button>
+        <button class="provider-tab" onclick="selectProvider('claude')">Claude</button>
+      </div>
+
+      <div class="api-key-section">
+        <div class="input-group" style="flex:2">
+          <label id="apiKeyLabel">Gemini API Key</label>
+          <input type="password" id="apiKey" placeholder="วาง API Key ที่นี่..." />
+        </div>
+        <button class="btn btn-secondary" onclick="toggleKeyVisibility()" style="margin-bottom:2px">&#x1F441; แสดง/ซ่อน</button>
+        <button class="btn btn-secondary" onclick="testApiKey()" style="margin-bottom:2px">&#x2705; ทดสอบ Key</button>
+      </div>
+
+      <div id="apiStatus" class="status-bar"></div>
+
+      <!-- Guide to get API Key -->
+      <details style="margin-top:16px">
+        <summary style="cursor:pointer; color:#006B5E; font-weight:600; font-size:14px">
+          &#x1F4D6; วิธีขอ API Key ฟรีจาก Gemini (กดเพื่อดู)
+        </summary>
+        <div style="margin-top:12px">
+          <div class="guide-step">
+            <div class="step-num">1</div>
+            <div class="step-text">เปิดเว็บ <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></div>
+          </div>
+          <div class="guide-step">
+            <div class="step-num">2</div>
+            <div class="step-text">เข้าสู่ระบบด้วย Google Account (Gmail)</div>
+          </div>
+          <div class="guide-step">
+            <div class="step-num">3</div>
+            <div class="step-text">กดปุ่ม <strong>"Create API Key"</strong> แล้วเลือก project ใดก็ได้</div>
+          </div>
+          <div class="guide-step">
+            <div class="step-num">4</div>
+            <div class="step-text">คัดลอก API Key ที่ได้ แล้ววางในช่องด้านบน</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Step 2: Choose Language -->
+    <div class="card">
+      <h2>&#x1F30D; ขั้นตอนที่ 2 — เลือกภาษาปลายทาง</h2>
+      <div class="lang-grid">
+        <div class="lang-option active" onclick="selectLang(this, 'English')">&#x1F1EC;&#x1F1E7; English</div>
+        <div class="lang-option" onclick="selectLang(this, 'Thai')">&#x1F1F9;&#x1F1ED; ไทย</div>
+        <div class="lang-option" onclick="selectLang(this, 'Chinese')">&#x1F1E8;&#x1F1F3; 中文</div>
+        <div class="lang-option" onclick="selectLang(this, 'Russian')">&#x1F1F7;&#x1F1FA; Русский</div>
+        <div class="lang-option" onclick="selectLang(this, 'Arabic')">&#x1F1F8;&#x1F1E6; العربية</div>
+        <div class="lang-option" onclick="selectLang(this, 'German')">&#x1F1E9;&#x1F1EA; Deutsch</div>
+        <div class="lang-option" onclick="selectLang(this, 'Japanese')">&#x1F1EF;&#x1F1F5; 日本語</div>
+        <div class="lang-option" onclick="selectLang(this, 'Korean')">&#x1F1F0;&#x1F1F7; 한국어</div>
+        <div class="lang-option" onclick="selectLang(this, 'Vietnamese')">&#x1F1FB;&#x1F1F3; Tiếng Việt</div>
+        <div class="lang-option" onclick="selectLang(this, 'Khmer')">&#x1F1F0;&#x1F1ED; ខ្មែរ</div>
+      </div>
+    </div>
+
+    <!-- Step 3: Input & Translate -->
+    <div class="row">
+      <div class="card" style="flex:1">
+        <h2>&#x1F4DD; ข้อความต้นฉบับ (ภาษาไทย)</h2>
+        <div class="input-group">
+          <textarea id="sourceText" placeholder="พิมพ์หรือวางข้อความใบ Discharge Summary ที่นี่..."></textarea>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="translate()" id="translateBtn">
+            &#x1F504; แปลภาษา
+          </button>
+          <button class="btn btn-secondary" onclick="clearAll()">&#x1F5D1; ล้าง</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sample texts -->
+    <div class="card">
+      <h2>&#x1F4CB; ตัวอย่างข้อความ Discharge Summary (กดเพื่อใช้)</h2>
+      <div class="sample-list">
+        <button class="sample-btn" onclick="useSample(0)">
+          <strong>ตัวอย่าง 1:</strong> ผู้ป่วยชายไทย อายุ 45 ปี มาด้วยอาการไข้สูง ปวดศีรษะ ปวดกล้ามเนื้อ 3 วัน ผลตรวจเลือดพบ Dengue NS1 Ag positive ได้รับการวินิจฉัยว่าเป็นไข้เลือดออก (Dengue Fever) รับไว้รักษาตัวในโรงพยาบาล 4 วัน ให้สารน้ำทางหลอดเลือดดำ ติดตามระดับเกล็ดเลือด อาการดีขึ้น จำหน่ายกลับบ้านได้
+        </button>
+        <button class="sample-btn" onclick="useSample(1)">
+          <strong>ตัวอย่าง 2:</strong> ผู้ป่วยหญิง อายุ 62 ปี มีประวัติเบาหวานชนิดที่ 2 และความดันโลหิตสูง มาด้วยอาการเจ็บแน่นหน้าอก ร้าวไปแขนซ้าย ผล EKG พบ ST elevation ใน lead II, III, aVF ได้รับการวินิจฉัยว่าเป็น Acute STEMI ทำ Primary PCI สำเร็จ ใส่ stent 1 ตัวที่ RCA อาการคงที่ จำหน่ายกลับบ้านพร้อมยา Dual antiplatelet, Statin, ACE inhibitor
+        </button>
+        <button class="sample-btn" onclick="useSample(2)">
+          <strong>ตัวอย่าง 3:</strong> ผู้ป่วยชาย อายุ 28 ปี ประสบอุบัติเหตุมอเตอร์ไซค์ มี open fracture tibia ขวา Gustilo type IIIA ได้รับการผ่าตัด debridement และ external fixation เบื้องต้น ให้ยาปฏิชีวนะ Ceftriaxone + Metronidazole IV นัดมาทำ definitive fixation ในอีก 2 สัปดาห์ คำแนะนำ: ดูแลแผลให้สะอาด ไม่ลงน้ำหนักขาขวา มาตามนัด
+        </button>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="card">
+      <h2>&#x2705; ผลการแปล (<span id="targetLangLabel">English</span>)</h2>
+      <div class="result-wrapper">
+        <div class="result-box empty" id="resultBox">ผลการแปลจะแสดงที่นี่...</div>
+        <button class="copy-btn" onclick="copyResult()" style="display:none" id="copyBtn">&#x1F4CB; คัดลอก</button>
+      </div>
+      <div id="translateStatus" class="status-bar"></div>
+      <div class="timer" id="timer"></div>
+    </div>
+  </div>
+
+  <script>
+    // ── State ──
+    let selectedProvider = 'gemini';
+    let selectedLang = 'English';
+
+    const samples = [
+      "ผู้ป่วยชายไทย อายุ 45 ปี มาด้วยอาการไข้สูง ปวดศีรษะ ปวดกล้ามเนื้อ 3 วัน ผลตรวจเลือดพบ Dengue NS1 Ag positive ได้รับการวินิจฉัยว่าเป็นไข้เลือดออก (Dengue Fever) รับไว้รักษาตัวในโรงพยาบาล 4 วัน ให้สารน้ำทางหลอดเลือดดำ ติดตามระดับเกล็ดเลือด อาการดีขึ้น จำหน่ายกลับบ้านได้",
+      "ผู้ป่วยหญิง อายุ 62 ปี มีประวัติเบาหวานชนิดที่ 2 และความดันโลหิตสูง มาด้วยอาการเจ็บแน่นหน้าอก ร้าวไปแขนซ้าย ผล EKG พบ ST elevation ใน lead II, III, aVF ได้รับการวินิจฉัยว่าเป็น Acute STEMI ทำ Primary PCI สำเร็จ ใส่ stent 1 ตัวที่ RCA อาการคงที่ จำหน่ายกลับบ้านพร้อมยา Dual antiplatelet, Statin, ACE inhibitor",
+      "ผู้ป่วยชาย อายุ 28 ปี ประสบอุบัติเหตุมอเตอร์ไซค์ มี open fracture tibia ขวา Gustilo type IIIA ได้รับการผ่าตัด debridement และ external fixation เบื้องต้น ให้ยาปฏิชีวนะ Ceftriaxone + Metronidazole IV นัดมาทำ definitive fixation ในอีก 2 สัปดาห์ คำแนะนำ: ดูแลแผลให้สะอาด ไม่ลงน้ำหนักขาขวา มาตามนัด"
+    ];
+
+    // ── Provider Config ──
+    const providerConfig = {
+      gemini: {
+        label: 'Gemini API Key',
+        url: (key) => `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
+        buildBody: (text, lang) => ({
+          contents: [{ parts: [{ text: buildPrompt(text, lang) }] }],
+          generationConfig: { temperature: 0.3, maxOutputTokens: 4096 }
+        }),
+        extractText: (data) => data.candidates?.[0]?.content?.parts?.[0]?.text || 'ไม่พบผลแปล',
+        testUrl: (key) => `https://generativelanguage.googleapis.com/v1beta/models?key=${key}`,
+      },
+      openai: {
+        label: 'OpenAI API Key',
+        url: () => 'https://api.openai.com/v1/chat/completions',
+        headers: (key) => ({ 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' }),
+        buildBody: (text, lang) => ({
+          model: 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: 'You are a professional medical translator.' },
+            { role: 'user', content: buildPrompt(text, lang) }
+          ],
+          temperature: 0.3
+        }),
+        extractText: (data) => data.choices?.[0]?.message?.content || 'ไม่พบผลแปล',
+        testUrl: () => 'https://api.openai.com/v1/models',
+      },
+      claude: {
+        label: 'Claude API Key',
+        url: () => 'https://api.anthropic.com/v1/messages',
+        headers: (key) => ({ 'x-api-key': key, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' }),
+        buildBody: (text, lang) => ({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 4096,
+          messages: [{ role: 'user', content: buildPrompt(text, lang) }]
+        }),
+        extractText: (data) => data.content?.[0]?.text || 'ไม่พบผลแปล',
+        testUrl: () => 'https://api.anthropic.com/v1/messages',
+      }
+    };
+
+    function buildPrompt(text, lang) {
+      return `You are a professional medical translator at Phyathai Sriracha Hospital.
+Translate the following Thai medical discharge summary into ${lang}.
+Maintain all medical terminology accurately. Keep the format clear and professional.
+If any medical terms are better understood in their original form, include them in parentheses.
+
+Thai text:
+${text}
+
+Translated ${lang} text:`;
+    }
+
+    // ── UI Functions ──
+    function selectProvider(p) {
+      selectedProvider = p;
+      document.querySelectorAll('.provider-tab').forEach(t => t.classList.remove('active'));
+      event.target.closest('.provider-tab').classList.add('active');
+      document.getElementById('apiKeyLabel').textContent = providerConfig[p].label;
+      document.getElementById('apiKey').value = localStorage.getItem(`pts_${p}_key`) || '';
+    }
+
+    function selectLang(el, lang) {
+      selectedLang = lang;
+      document.querySelectorAll('.lang-option').forEach(o => o.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('targetLangLabel').textContent = lang;
+    }
+
+    function toggleKeyVisibility() {
+      const input = document.getElementById('apiKey');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function useSample(idx) {
+      document.getElementById('sourceText').value = samples[idx];
+    }
+
+    function clearAll() {
+      document.getElementById('sourceText').value = '';
+      document.getElementById('resultBox').textContent = 'ผลการแปลจะแสดงที่นี่...';
+      document.getElementById('resultBox').classList.add('empty');
+      document.getElementById('copyBtn').style.display = 'none';
+      setStatus('translateStatus', '', '');
+      document.getElementById('timer').textContent = '';
+    }
+
+    function setStatus(id, msg, type) {
+      const el = document.getElementById(id);
+      el.className = 'status-bar' + (type ? ` ${type}` : '');
+      el.textContent = msg;
+    }
+
+    function copyResult() {
+      const text = document.getElementById('resultBox').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = 'คัดลอกแล้ว!';
+        setTimeout(() => btn.textContent = '\u{1F4CB} คัดลอก', 1500);
+      });
+    }
+
+    // ── Test API Key ──
+    async function testApiKey() {
+      const key = document.getElementById('apiKey').value.trim();
+      if (!key) {
+        setStatus('apiStatus', 'กรุณาใส่ API Key ก่อน', 'error');
+        return;
+      }
+
+      // Save key locally
+      localStorage.setItem(`pts_${selectedProvider}_key`, key);
+
+      setStatus('apiStatus', 'กำลังทดสอบ API Key...', 'info');
+
+      try {
+        const config = providerConfig[selectedProvider];
+        const headers = config.headers ? config.headers(key) : {};
+
+        const res = await fetch(config.testUrl(key), {
+          method: 'GET',
+          headers: selectedProvider !== 'gemini' ? headers : {},
+        });
+
+        if (res.ok || res.status === 405) {
+          setStatus('apiStatus', 'API Key ใช้งานได้! พร้อมแปลภาษาแล้ว', 'success');
+        } else {
+          const errText = await res.text().catch(() => '');
+          setStatus('apiStatus', `API Key ไม่ถูกต้อง (${res.status}). กรุณาตรวจสอบอีกครั้ง`, 'error');
+        }
+      } catch (err) {
+        setStatus('apiStatus', `ไม่สามารถเชื่อมต่อได้: ${err.message}`, 'error');
+      }
+    }
+
+    // ── Translate ──
+    async function translate() {
+      const key = document.getElementById('apiKey').value.trim();
+      const text = document.getElementById('sourceText').value.trim();
+
+      if (!key) {
+        setStatus('translateStatus', 'กรุณาใส่ API Key ก่อน (ขั้นตอนที่ 1)', 'error');
+        return;
+      }
+      if (!text) {
+        setStatus('translateStatus', 'กรุณาใส่ข้อความที่ต้องการแปล', 'error');
+        return;
+      }
+
+      // Save key
+      localStorage.setItem(`pts_${selectedProvider}_key`, key);
+
+      const btn = document.getElementById('translateBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> กำลังแปล...';
+      setStatus('translateStatus', `กำลังส่งข้อความไปยัง ${selectedProvider.toUpperCase()} API...`, 'info');
+
+      const startTime = Date.now();
+
+      try {
+        const config = providerConfig[selectedProvider];
+        const headers = config.headers ? config.headers(key) : { 'Content-Type': 'application/json' };
+
+        const res = await fetch(config.url(key), {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(config.buildBody(text, selectedLang)),
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `HTTP ${res.status}: ${res.statusText}`);
+        }
+
+        const data = await res.json();
+        const translated = config.extractText(data);
+        const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+
+        document.getElementById('resultBox').textContent = translated;
+        document.getElementById('resultBox').classList.remove('empty');
+        document.getElementById('copyBtn').style.display = 'block';
+        document.getElementById('timer').textContent = `แปลสำเร็จใน ${elapsed} วินาที`;
+        setStatus('translateStatus', 'แปลเสร็จสมบูรณ์!', 'success');
+
+      } catch (err) {
+        setStatus('translateStatus', `เกิดข้อผิดพลาด: ${err.message}`, 'error');
+        document.getElementById('timer').textContent = '';
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '&#x1F504; แปลภาษา';
+      }
+    }
+
+    // ── Load saved key on start ──
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedKey = localStorage.getItem(`pts_${selectedProvider}_key`);
+      if (savedKey) document.getElementById('apiKey').value = savedKey;
+    });
+  </script>
+</body>
+</html>
